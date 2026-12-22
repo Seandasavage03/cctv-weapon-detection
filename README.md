@@ -53,9 +53,9 @@
 ## 1. 持械人員偵測
 
 <p>
-<img src="images/weapon_knife.jpg" height="230">
-<img src="images/weapon_gun.jpg" height="230">
-<img src="images/weapon_stick.jpg" height="230">
+<img src="images/weapon_knife.jpg" height="170">
+<img src="images/weapon_gun.jpg" height="170">
+<img src="images/weapon_stick.jpg" height="170">
 </p>
 
 ### 難點
