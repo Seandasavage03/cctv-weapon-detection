@@ -1,7 +1,43 @@
-# 監視器安全 AI：持械、蒙面、遺留物偵測
+<div align="center">
+
+# 監視器安全 AI
+### 持械 · 蒙面 · 遺留物：在攻擊發生前就發出警報
+
 **CCTV Security AI: Armed Person, Masked Person & Abandoned Object Detection**
 
-為車站等高人流場所做的三個監視器預警模型，以及加快資料迭代的標註與驗證平台。
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
+![YOLO11](https://img.shields.io/badge/YOLO11-111F68)
+![SigLIP2](https://img.shields.io/badge/SigLIP2-4285F4?logo=google&logoColor=white)
+![SAM 2.1](https://img.shields.io/badge/SAM%202.1-0467DF?logo=meta&logoColor=white)
+![VLM](https://img.shields.io/badge/VLM-Claude%20%7C%20Qwen-D97757)
+
+<img src="images/demo.gif" width="760">
+
+<sub>真實監視器畫面：持刀者亮刀約 1 秒內就被鎖定並報警（上線模型實際輸出，人臉已打碼）</sub>
+
+</div>
+
+---
+
+## 亮點
+
+| | |
+|---|---|
+| 🔪 **刀械漏報率** | **67% → 23%**（沒參與訓練的新錄影片） |
+| 📈 **F1** | **0.67 → 0.88**，誤報幾乎沒增加 |
+| 🎒 **遺留物誤報** | 公開資料集 11 支影片 **46 次 → 0 次** |
+| 🎭 **蒙面辨識** | 誤報 2% 下召回 **90–96%**，AUC **0.994** |
+| ⚡ **即時推論** | 直接接監視器 RTSP 串流，單張 GPU 約 3 GB 顯示記憶體 |
+
+## 我做了什麼
+從零到可上線的完整流程：
+
+- **定義問題**：跟需求方訂出類別、報警規則、驗收指標（例如「寧可誤報也不漏報」、門檻怎麼定）。
+- **資料**：整合多個公開資料集、自己錄製監視器測試影片，並清洗標註、設計困難負例。
+- **模型**：設計「偵測人 → 判斷人 → 再確認」的多階段架構，一路迭代到第 10 版。
+- **評測**：建立不參與訓練的新錄測試集，用漏報率、誤報率、F1 追蹤每一版。
+- **工具**：自己做自動標註平台、驗證平台，把「標資料 → 訓練 → 考試」的循環縮短。
 
 > 本專案為任職期間的公司專案，程式碼、模型權重與資料不公開。此頁只介紹做法與成果，畫面中人臉與可辨識地點已打碼。
 
@@ -94,6 +130,13 @@
 
 ## 技術
 Python · PyTorch · Ultralytics YOLO11（偵測、姿勢）· SigLIP2 · Grounding DINO · SAM 2.1 · VLM（Claude、Qwen）· OpenCV · FFmpeg
+
+## English Summary
+Three real-time CCTV alert models for crowded public spaces such as train stations:
+- **Armed person detection** (knife / stick / gun): person detection, then a frozen SigLIP2 encoder with a lightweight classification head, then weapon localization, zoom-in verification and holder locking. On newly recorded, unseen footage, the knife miss rate fell from 67% to 23% and F1 rose from 0.67 to 0.88.
+- **Masked person detection**: pose-guided head crops plus a SigLIP2 head; recall of 90–96% at 2% false positive rate, AUC 0.994.
+- **Abandoned object detection**: tracking plus background modeling plus owner-distance rules; false alarms on the ABODA benchmark fell from 46 to 0.
+- **In-house tooling**: a multi-model voting auto-labeling platform with VLM review, and a one-click evaluation platform.
 
 ## 圖片來源
 - 持械：刀、槍為本人在公司內部監視器前的測試畫面；棍棒為網路公開監視器影片。
