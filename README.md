@@ -10,7 +10,7 @@
 ![YOLO11](https://img.shields.io/badge/YOLO11-111F68)
 ![SigLIP2](https://img.shields.io/badge/SigLIP2-4285F4?logo=google&logoColor=white)
 ![SAM 2.1](https://img.shields.io/badge/SAM%202.1-0467DF?logo=meta&logoColor=white)
-![VLM](https://img.shields.io/badge/VLM-Claude%20%7C%20Qwen-D97757)
+![VLM](https://img.shields.io/badge/VLM-Claude%20%26%20Qwen-D97757)
 
 <img src="images/demo.gif" width="760">
 
@@ -22,7 +22,7 @@
 
 ## 亮點
 
-| | |
+| 指標 | 成果 |
 |---|---|
 | 🔪 **刀械漏報率** | **67% → 23%**（沒參與訓練的新錄影片） |
 | 📈 **F1** | **0.67 → 0.88**，誤報幾乎沒增加 |
