@@ -1,9 +1,9 @@
 <div align="center">
 
-# 監視器安全 AI
-### 持械 · 蒙面 · 遺留物：在攻擊發生前就發出警報
+**English** | [繁體中文](README.zh-TW.md)
 
-**CCTV Security AI: Armed Person, Masked Person & Abandoned Object Detection**
+# CCTV Security AI
+### Armed person · Masked person · Abandoned object: alert before an attack happens
 
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
@@ -14,43 +14,43 @@
 
 <img src="images/demo.gif" width="760">
 
-<sub>真實監視器畫面：持槍、持刀者一亮出武器就被鎖定並報警（上線模型實際輸出，人臉已打碼）</sub>
+<sub>Real CCTV footage. People holding a gun or a knife are locked onto and an alert fires as soon as the weapon appears. This is the output of the production model; faces are blurred.</sub>
 
 </div>
 
 ---
 
-## 亮點
+## Highlights
 
-| 指標 | 成果 |
+| Metric | Result |
 |---|---|
-| 🔪 **刀械漏報率** | **67% → 23%**（沒參與訓練的新錄影片） |
-| 📈 **F1** | **0.67 → 0.88**，誤報幾乎沒增加 |
-| 🎒 **遺留物誤報** | 公開資料集 11 支影片 **46 次 → 0 次** |
-| 🎭 **蒙面辨識** | 誤報 2% 下召回 **90–96%**，AUC **0.994** |
-| ⚡ **即時推論** | 直接接監視器 RTSP 串流，單張 GPU 約 3 GB 顯示記憶體 |
+| 🔪 **Knife miss rate** | **67% → 23%** on newly recorded footage not used in training |
+| 📈 **F1** | **0.67 → 0.88** with almost no increase in false alarms |
+| 🎒 **Abandoned-object false alarms** | **46 → 0** on 11 videos of a public benchmark |
+| 🎭 **Masked-person recognition** | **90–96%** recall at 2% false positive rate, AUC **0.994** |
+| ⚡ **Real-time inference** | Runs directly on CCTV RTSP streams, about 3 GB of VRAM on a single GPU |
 
-## 我做了什麼
-從零到可上線的完整流程：
+## What I did
+The full path from zero to a deployable system:
 
-- **定義問題**：跟需求方訂出類別、報警規則、驗收指標（例如「寧可誤報也不漏報」、門檻怎麼定）。
-- **資料**：整合多個公開資料集、自己錄製監視器測試影片，並清洗標註、設計困難負例。
-- **模型**：設計「偵測人 → 判斷人 → 再確認」的多階段架構，一路迭代到第 10 版。
-- **評測**：建立不參與訓練的新錄測試集，用漏報率、誤報率、F1 追蹤每一版。
-- **工具**：自己做自動標註平台、驗證平台，把「標資料 → 訓練 → 考試」的循環縮短。
+- **Problem definition**: agreed classes, alert rules and acceptance metrics with stakeholders (e.g. "a false alarm is better than a miss", and how thresholds are set).
+- **Data**: combined several public datasets, recorded my own CCTV test videos, cleaned the labels and designed hard negatives.
+- **Models**: designed a multi-stage "detect the person → classify the person → verify" architecture, iterated to version 10.
+- **Evaluation**: built a newly recorded test set kept out of training, and tracked miss rate, false alarm rate and F1 for every version.
+- **Tooling**: built my own auto-labeling and evaluation platforms to shorten the label → train → test loop.
 
-> 本專案為任職期間的公司專案，程式碼、模型權重與資料不公開。此頁只介紹做法與成果，畫面中人臉與可辨識地點已打碼。
+> These are company projects from my employment. Source code, model weights and data are not public; this page describes only the approach and results. Faces and identifiable locations are blurred. Some figures and platform screenshots are in Traditional Chinese.
 
-| 專案 | 偵測內容 |
+| Project | Detects |
 |---|---|
-| [持械人員偵測](#1-持械人員偵測) | 手持刀械、棍棒、槍械的人 |
-| [可疑人員偵測](#2-可疑人員偵測蒙面) | 頭套、面具、安全帽、圍巾等刻意遮臉 |
-| [遺留物偵測](#3-遺留物偵測) | 物主離開後被留下的行李箱、背包、手提包 |
-| [周邊平台：資料飛輪](#周邊平台資料飛輪) | 自動標註、持續訓練、一鍵驗證、錄影切片 |
+| [Armed person detection](#1-armed-person-detection) | People holding knives, sticks or guns |
+| [Masked person detection](#2-masked-person-detection) | Deliberate face covering: balaclavas, masks, helmets, scarves |
+| [Abandoned object detection](#3-abandoned-object-detection) | Suitcases, backpacks and handbags left behind by their owner |
+| [Supporting platforms: data flywheel](#supporting-platforms-the-data-flywheel) | Auto-labeling, continuous training, one-click evaluation, recording and clipping |
 
 ---
 
-## 1. 持械人員偵測
+## 1. Armed person detection
 
 <p>
 <img src="images/weapon_knife.jpg" height="170">
@@ -58,133 +58,126 @@
 <img src="images/weapon_stick.jpg" height="170">
 </p>
 
-### 難點
-- **武器很小**：監視器裝在高處，刀在畫面裡常只有幾十個像素，又常被手和身體擋住。
-- **容易誤報**：手機、水壺、雨傘、遙控器在低畫質下都很像武器。
-- **監視器視角的資料很少**：公開資料集大多是近距離照片，跟真實監視器畫面差很多。
-- **模型會學錯東西**：自己錄的持械片段只有少數演員，模型會記住人的外型，不是記住武器。
+### Challenges
+- **Weapons are tiny**: cameras are mounted high, so a knife is often only a few dozen pixels and frequently hidden by hands and the body.
+- **Easy to false-alarm**: phones, water bottles, umbrellas and remotes all look like weapons at low resolution.
+- **Little CCTV-view data**: public datasets are mostly close-up photos, very different from real surveillance footage.
+- **Models learn the wrong thing**: self-recorded weapon clips feature only a few actors, so a model can memorize the person instead of the weapon.
 
-### 架構
-![架構](images/architecture.png)
+### Architecture
+![Architecture](images/architecture.png)
 
-- **框人，不框武器**：輸出持械者的人框、武器類別和信心分數。判斷整個人比直接找小武器穩定。
-- **凍結大模型＋輕量分類頭**：用 SigLIP2 抽影像特徵，只訓練最後的分類頭。資料少也能練，迭代很快。
-- **過門檻後再三道確認**：武器定位、放大複查、持有者鎖定，壓低手機、水壺造成的誤報。
-- **連續幀投票**：同一個人最近 8 次判讀有 2 次過門檻才報警，避免單幀誤判。
-- **門檻用真實負例定**：在上萬張真實監視器空手畫面上，把誤報控制在 0.1% 以下。
+- **Box the person, not the weapon**: the output is the holder's person box, the weapon class and a confidence score. Judging the whole person is more stable than finding a small weapon directly.
+- **Frozen foundation model + lightweight head**: SigLIP2 extracts image features and only the classification head is trained, so it learns from little data and iterates fast.
+- **Three confirmations after the threshold**: weapon localization, zoom-in re-check and holder locking suppress false alarms from phones and bottles.
+- **Temporal voting**: an alert fires only when 2 of a person's last 8 classifications pass the threshold, which avoids single-frame errors.
+- **Thresholds set on real negatives**: on tens of thousands of real empty-handed CCTV frames, false alarms are kept below 0.1%.
 
-### 資料
-- 整合多個公開資料集，加上自己錄製的持械影片，訓練樣本約 12.7 萬筆（含畫質劣化版本）。
-- **模擬監視器畫質**：縮小、模糊、雜訊、JPEG 壓縮，讓模型適應低畫質。
-- **清洗標註**：用 5 折交叉驗證找出 396 筆可疑標註，移除後重練。
-- **成對反例**：自錄持械畫面配上同一個人空手的畫面，避免模型認人不認武器。
+### Data
+- Several public datasets plus self-recorded weapon videos, about 127k training samples including degraded copies.
+- **Simulated CCTV quality**: downscaling, blur, noise and JPEG compression make the model robust to low-quality video.
+- **Label cleaning**: 5-fold cross-validation flagged 396 suspicious labels, which were removed before retraining.
+- **Paired negatives**: each self-recorded armed frame is paired with the same person empty-handed, so the model can't recognize the person instead of the weapon.
 
-### 成果
-在新錄製、**沒有參與訓練**的監視器影片上測試（198 段，含持刀、持槍和空手）：
+### Results
+Tested on newly recorded CCTV clips **not used in training** (198 clips with knives, guns and empty hands):
 
-![成績](images/metrics.png)
+![Metrics](images/metrics.png)
 
-| 指標 | 改版前 | 目前 |
+| Metric | Before | Now |
 |---|---|---|
-| 漏報率 | 48.8% | **18.6%** |
-| 誤報率 | 0.6% | 1.3% |
-| 正確率 | 88.9% | **94.9%** |
+| Miss rate | 48.8% | **18.6%** |
+| False alarm rate | 0.6% | 1.3% |
+| Accuracy | 88.9% | **94.9%** |
 | F1 | 0.67 | **0.88** |
 
-- 刀的召回率從 33% 提升到 77%，誤報只從 1 段變 2 段（空手片段共 155 段）。
-- 武器定位加入困難負例重練後，把一般物品誤框成武器的比例從 45% 降到 9%。
-- 放大複查讓一般物品被判成武器的比例從 14% 降到 2%。
+- Knife recall rose from 33% to 77%, while false alarms went only from 1 clip to 2 (of 155 empty-handed clips).
+- Retraining the weapon localizer with hard negatives cut ordinary objects boxed as weapons from 45% to 9%.
+- The zoom-in re-check cut ordinary objects classified as weapons from 14% to 2%.
 
 ---
 
-## 2. 可疑人員偵測（蒙面）
+## 2. Masked person detection
 
 <img src="images/mask.jpg" width="48%">
 
-### 定義
-- 頭套、面具、圍巾遮臉都算；**車站裡戴安全帽也算**（機車安全帽是搶案常見的遮臉方式）。
-- 只戴口罩不算，但**口罩＋墨鏡＋帽子遮住整張臉**算刻意遮臉。
-- 背對鏡頭看不到臉時只判斷安全帽，其他歸「無法判斷」，不硬猜。
+### Definition
+- Balaclavas, masks and scarves over the face all count, and so does **wearing a helmet inside a station** (motorcycle helmets are a common disguise in robberies).
+- A surgical mask alone doesn't count, but **mask + sunglasses + cap covering the whole face** counts as deliberate covering.
+- When the person faces away from the camera, only helmets are judged; everything else is "undetermined" rather than a guess.
 
-### 做法
-- 沿用持械偵測的架構：偵測人 → **用姿勢關鍵點定位頭部** → 裁切頭部 → SigLIP2 特徵＋分類頭（安全帽／頭套面具／圍巾三個細類）→ 連續幀投票。
-- 頭部很小時（剛進門約 30 多像素），把姿勢模型的輸入解析度從 640 提高到 1280，遠處的人也追蹤得到，**報警從 8.4 秒提早到 5 秒**。
+### Approach
+- Same structure as armed-person detection: detect the person → **locate the head with pose keypoints** → crop the head → SigLIP2 features + classification head (helmet / balaclava-mask / scarf) → temporal voting.
+- When heads are tiny (about 30 px as people walk in), raising the pose model's input resolution from 640 to 1280 keeps distant people tracked, and **the alert comes earlier, at 5 s instead of 8.4 s**.
 
-### 資料
-- 整合多份公開資料集，再補機車安全帽資料；安全帽影片每支最多取 250 張、依影片切分驗證集，避免看過的場景混進考試。
-- **正例必須確認遮臉物真的戴在頭上**：頭部關鍵點要落在遮臉物框內，手上拿著安全帽的當困難負例。
-- **人工審過 3,124 人份的真實搶案監視器畫面**，修正公開資料裡「只框人、沒框遮臉物」造成的錯誤負例。
+### Data
+- Several public datasets plus extra motorcycle-helmet data. At most 250 frames per helmet video, with validation split by video so seen scenes don't leak into the test.
+- **Positives must actually be worn**: the head keypoints must fall inside the covering's box, and a helmet held in the hand is a hard negative.
+- **Manually reviewed 3,124 people in real robbery CCTV footage** to fix false negatives in public data where only the person, not the covering, had been labeled.
 
-### 成果
-- 誤報 2% 下：頭套／面具召回 **96%**、圍巾 **91%**、安全帽 **90%**（AUC **0.994**）。
-- 加入機車安全帽資料後，安全帽召回從 80% 提升到 90%。
-- **找出並修正模型的捷徑**：測試時發現戴眼鏡的頭套者分數偏低，追查後發現訓練資料裡戴眼鏡的幾乎都是負例，模型學到「戴眼鏡＝正常」。
+### Results
+- At 2% false positive rate: balaclava/mask recall **96%**, scarf **91%**, helmet **90%** (AUC **0.994**).
+- Adding motorcycle-helmet data raised helmet recall from 80% to 90%.
+- **Found and fixed a model shortcut**: testing showed that balaclava wearers with glasses scored low. The cause was that almost everyone wearing glasses in the training data was a negative, so the model had learned "glasses = normal".
 
 ---
 
-## 3. 遺留物偵測
+## 3. Abandoned object detection
 
 <img src="images/left_object.jpg" width="48%">
 
-### 規則（參考 PETS 2006 國際評測的定義）
-- 行李箱、背包、手提包**物主離開約 1.5 公尺**、持續 **15 秒**就報「遺留物」，時間與距離都可調。
-- **用人的身高當比例尺**估距離，不用另外校正攝影機。
-- 物主只認「實際攜帶過這件物品的人」，路人經過不會被誤當物主；物主被擋住幾秒內仍算有人看管。
-- 影片開始前就在、沒被移動過的物品不報（例如座位區乘客的行李）。
+### Rules (based on the PETS 2006 benchmark definition)
+- A suitcase, backpack or handbag triggers "abandoned object" when **the owner moves about 1.5 m away** for **15 s**. Both time and distance are configurable.
+- **Distance is estimated with human height as the scale**, so no camera calibration is needed.
+- The owner is only "a person who actually carried the item", so passers-by are never taken for the owner. If the owner is occluded for a few seconds, the item still counts as attended.
+- Items present from the start that never move are not reported (e.g. passengers' luggage in a seating area).
 
-### 做法
-- 物件偵測＋追蹤找出物品與攜帶者 → **背景比對**確認物品真的靜止、不是偵測抖動 → SigLIP2 再驗證一次是不是包 → 距離與時間規則判斷。
-- 每改一次規則就跑完整套測試影片、逐支看報警畫面，總共迭代 4 輪、十多個版本。
+### Approach
+- Object detection + tracking finds items and carriers → **background comparison** confirms the item is really stationary, not detection jitter → SigLIP2 verifies it is a bag → distance and time rules decide.
+- After every rule change I re-ran the full test set and reviewed the alert frames of every video: 4 rounds, more than ten versions.
 
-### 成果
-- ABODA 公開資料集 11 支影片：誤報 **46 次 → 0 次**。
-- 從 YouTube 機場候機室直播**自動排程錄影 6 路**，錄完自動進標註流程，當作後續訓練資料。
+### Results
+- ABODA public dataset, 11 videos: false alarms **46 → 0**.
+- **Scheduled recording of 6 airport-lounge streams** from YouTube live feeds, sent automatically into the labeling pipeline as future training data.
 
 ---
 
-## 周邊平台：資料飛輪
+## Supporting platforms: the data flywheel
 
-模型要準，靠的是資料；資料要多，靠的是**不需要人一張一張標**。我把「錄影 → 標註 → 訓練 → 驗證」做成一個會自己轉的循環：
+Accurate models come from data, and plenty of data comes from **not labeling every image by hand**. I turned "record → label → train → evaluate" into a loop that keeps itself turning:
 
 <p align="center"><img src="images/flywheel.png" width="560"></p>
 
-### 自動標註平台
+### Auto-labeling platform
 <img src="images/platform.jpg" width="100%">
 
-<sub>左：審查畫面（每個框顯示幾個模型投票、VLM 怎麼判）；右：專案設定（流程與每個類別各一份設定檔）</sub>
+<sub>Left: review screen, where each box shows how many models voted for it and the VLM's verdict. Right: project settings, with one config file for the pipeline and one per class.</sub>
 
-- **多模型投票找框**：YOLO、Grounding DINO、YOLOE、遠端偵測服務可以自由組合；同一個框要多個模型都找到、分數都夠高，才能自動通過。
-- **VLM 當裁判**：可選 Claude、本機 Qwen，或任何 OpenAI 相容服務（如 vLLM）；用 **logprobs 算出信心分數**，不是只看文字回答；結果有快取，不重複花錢。
-- **主動找漏標**：例如以人為中心反查（每個人身上該有的物品有沒有漏框）、請 VLM 數畫面裡有幾個目標，對不上就送人審；小物件自動切塊放大再找。
-- **品質控管**：依類別分層抽樣，**錯標率、漏標率分開算**，超過門檻整批退回重標；人審時自動記下每一筆修正（刪除、補標、改類別、改框）。
-- **審查介面**：點一下就用 SAM 2.1 產生框；可標成驗證集（不進訓練）；依「為什麼要人審」篩選。
-- **Prompt 測試頁**：用人審過的資料測 VLM 提示詞，自動找出「誤收率 < 2%」的門檻，一鍵寫回設定。
-- **設定檔驅動、通用**：每個專案一份流程設定、每個類別一份設定，附一般物品、工安配戴、監視器小物件三個範本，做成可一鍵安裝的版本，給公司其他同事在自己的電腦上使用。
+- **Multi-model voting for boxes**: YOLO, Grounding DINO, YOLOE and remote detection services can be combined freely. A box is auto-accepted only when several models find it with high enough scores.
+- **VLM as judge**: Claude, a local Qwen, or any OpenAI-compatible service (e.g. vLLM). Confidence is computed from **logprobs** rather than the text answer alone, and results are cached so nothing is paid for twice.
+- **Actively hunting missed labels**: e.g. person-centric checks (is an item each person should carry missing a box?) and asking the VLM to count targets in the frame, with mismatches sent to human review. Small objects are tiled and upscaled automatically.
+- **Quality control**: stratified sampling per class, with **error rate and miss rate measured separately**. Batches over the threshold are sent back for relabeling, and every human correction (delete, add, change class, adjust box) is logged.
+- **Review UI**: one click generates a box with SAM 2.1; items can be marked as validation (kept out of training); filter by "why does this need review".
+- **Prompt test page**: tests VLM prompts on human-reviewed data, finds the threshold giving < 2% false acceptance, and writes it back to the config in one click.
+- **Config-driven and general-purpose**: one pipeline config per project and one config per class, with three templates (general objects, PPE compliance, small CCTV objects). Packaged as a one-click install so colleagues can run it on their own machines.
 
-### 標註模型持續訓練
-- 模型沒框到的照片，先把多張拼成一張圖、批次請 Claude 指出位置：**389 張畫出 324 張，花費約 7.8 美元、15 分鐘**。
-- 人審過 2,800 多張後重練，用固定考卷考試，**考贏才換上**，不會越練越差。
-- 兩輪訓練：找到率 29%→56%、再 52%→61%；框對率 18%→65%、再 48%→70%（第二輪換成更大的考卷）。
+### Continuous training of the labeling model
+- For photos the model missed, several images are tiled into one and sent in batches for Claude to point out the locations: **324 of 389 images boxed, for about US$7.8 in 15 minutes**.
+- Retrained after 2,800+ human-reviewed images and tested on a fixed exam. **The new model is swapped in only if it wins**, so quality never regresses.
+- Two training rounds: find rate 29% → 56%, then 52% → 61%; correct-box rate 18% → 65%, then 48% → 70% (the second round used a larger exam).
 
-### 驗證平台
-- 選一個資料夾（子資料夾名稱就是答案）**一鍵跑完上線整套流程**，照片和影片片段都能測。
-- 產出召回率、漏報率、精確率、誤報率、每支鏡頭的成績與報警延遲。
-- **每個漏報都附「沒報原因」**（例如「定位器沒框到武器」），直接知道下一輪該補哪種資料。
+### Evaluation platform
+- Pick a folder (subfolder names are the labels) and **run the full production pipeline in one click**, on photos or video clips.
+- Reports recall, miss rate, precision, false alarm rate, per-camera scores and alert latency.
+- **Every miss comes with a reason** (e.g. "the localizer didn't box the weapon"), showing what data the next round needs.
 
-### 錄影與切片
-- 多路監視器同步錄影、切成測試片段，錄完可直接送驗證，「錄影 → 切片 → 驗證」一條龍。
+### Recording and clipping
+- Synchronized multi-camera recording, cut into test clips that can go straight to evaluation: record → clip → evaluate in one flow.
 
-## 技術
-Python · PyTorch · Ultralytics YOLO11（偵測、姿勢）· SigLIP2 · Grounding DINO · SAM 2.1 · VLM（Claude、Qwen）· OpenCV · FFmpeg
+## Tech
+Python · PyTorch · Ultralytics YOLO11 (detection, pose) · SigLIP2 · Grounding DINO · SAM 2.1 · VLMs (Claude, Qwen) · OpenCV · FFmpeg
 
-## English Summary
-Three real-time CCTV alert models for crowded public spaces such as train stations:
-- **Armed person detection** (knife / stick / gun): person detection, then a frozen SigLIP2 encoder with a lightweight classification head, then weapon localization, zoom-in verification and holder locking. On newly recorded, unseen footage, the knife miss rate fell from 67% to 23% and F1 rose from 0.67 to 0.88.
-- **Masked person detection**: pose-guided head crops plus a SigLIP2 head; recall of 90–96% at 2% false positive rate, AUC 0.994.
-- **Abandoned object detection**: tracking plus background modeling plus owner-distance rules; false alarms on the ABODA benchmark fell from 46 to 0.
-- **In-house tooling**: a multi-model voting auto-labeling platform with VLM review, and a one-click evaluation platform.
-
-## 圖片來源
-- 持械：刀、槍為本人在公司內部監視器前的測試畫面；棍棒為網路公開監視器影片。
-- 蒙面：YouTube 公開監視器影片。
-- 遺留物：ABODA 公開資料集。
+## Image sources
+- Armed person: the knife and gun shots are my own tests in front of internal company cameras; the stick shot is from public CCTV footage online.
+- Masked person: public CCTV videos on YouTube.
+- Abandoned object: the ABODA public dataset.
